@@ -1,4 +1,13 @@
 <Project>
+  <PropertyGroup>
+    <LangVersion>latest</LangVersion>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <MSBuildTreatWarningsAsErrors>true</MSBuildTreatWarningsAsErrors>
+    <Deterministic>true</Deterministic>
+  </PropertyGroup>
+
   <ItemGroup Condition="'$(MSBuildProjectName)' != 'NoComments.Analyzers'">
     <!-- Dogfood: apply the source-built analyzer to every project except the analyzer itself. -->
     <ProjectReference Include="$(MSBuildThisFileDirectory)src/NoComments.Analyzers/NoComments.Analyzers.csproj"
