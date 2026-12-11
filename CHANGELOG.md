@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **`comment-audit` agent skill** for adopting NoComments on an existing codebase. It audits every comment before the rules are enabled. Decisions become ADRs, excuses (`TODO`, `HACK`) become issues, intent becomes code, and the rest is removed. It keeps a ledger so an audit can resume, then enables the rules. Install it with `npx skills add LeeSanderson/NoComments.Analyzers --skill comment-audit`.
+- A sample codebase in `samples/CommentAudit` for checking the skill before a release.
+
 ## [v0.1.0] - 2026-11-26
 
 First release.

@@ -48,6 +48,32 @@ dotnet_diagnostic.NOC0003.severity = none
 
 The package needs Visual Studio 17.14 or later, or the .NET SDK 9.0.300 or later.
 
+## Adopting NoComments on an existing codebase
+
+An existing codebase can have thousands of comments, and some of them hold knowledge that should not be lost. The `comment-audit` agent skill audits every comment before the rules are enabled:
+
+- A comment that records a decision becomes an ADR.
+- A comment that excuses a hack or deferred work (`TODO`, `HACK`, `workaround`) becomes an issue.
+- A comment that explains intent becomes a name, a type or a refactor.
+- Tool comments are replaced with attributes in the same file. Legal comments and documentation comments follow a policy you choose.
+- Noise and commented-out code are deleted.
+
+When every comment has a destination, the skill turns the rules on and confirms that the build reports no NOC diagnostics. It keeps a ledger in the repository, so an audit can stop and resume across sessions. The agent decides most categories itself. You review the policies, each ADR, the issue list and the comments it is unsure about.
+
+Install it with the [skills CLI](https://github.com/vercel-labs/skills), then ask your agent to run a comment audit:
+
+```shell
+npx skills add LeeSanderson/NoComments.Analyzers --skill comment-audit
+```
+
+The skill installs the NoComments.Analyzers version it was written for. Optionally, it can file issues and write ADRs with your project's own conventions. To set that up, install [Matt Pocock's skills](https://github.com/mattpocock/skills) and run `/setup-matt-pocock-skills`:
+
+```shell
+npx skills add mattpocock/skills
+```
+
+Without them, the skill writes ADRs to `docs/adr/` and files issues on GitHub, or as markdown files in `.scratch/comment-audit/issues/`.
+
 ## Documentation comments, CS1591 and `GenerateDocumentationFile`
 
 Whether `///` and `/** */` are documentation comments depends on `GenerateDocumentationFile`:

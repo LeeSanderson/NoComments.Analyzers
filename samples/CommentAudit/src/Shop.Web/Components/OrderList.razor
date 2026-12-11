@@ -1,0 +1,23 @@
+@* Copyright (c) 2026 Example Shop. Licensed under the MIT License. *@
+
+@* Order list *@
+<ul>
+    @foreach (var order in Orders)
+    {
+        <li>@order.Country: @Calculator.Total(order)</li>
+    }
+</ul>
+
+@* TODO: replace with the shared pager component once design signs it off. Until then we show only the first page. *@
+<p>Showing the first @PageSize orders.</p>
+
+@code {
+    private const int PageSize = 20;
+
+    [Parameter]
+    public IReadOnlyList<Order> Orders { get; set; } = [];
+
+    // Orders are priced on the server, never in the browser: the VAT rules change
+    // more often than we can ship the WebAssembly client.
+    private PriceCalculator Calculator { get; } = new();
+}

@@ -87,6 +87,13 @@ if (-not $Force) {
         Write-Error "CHANGELOG.md has no heading matching '## [$newTag]'. Add a changelog entry or use -Force to skip."
         exit 1
     }
+
+    $skill = Get-Content -Path 'skills/comment-audit/SKILL.md' -Raw
+    $newVersion = $newTag -replace '^v', ''
+    if ($skill -notmatch '(?m)^\*\*Package version:\*\* (\S+)\r?$' -or $Matches[1] -ne $newVersion) {
+        Write-Error "skills/comment-audit/SKILL.md must pin '**Package version:** $newVersion'. Check the skill against this release, update the pin, or use -Force to skip."
+        exit 1
+    }
 }
 
 Write-Host "Running full test suite..."
