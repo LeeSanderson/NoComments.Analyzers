@@ -29,6 +29,40 @@ _Avoid_: XML comment, doc comment
 A comment delimited by `@*` and `*@` in a Razor file.
 _Avoid_: Razor block comment, at-star comment
 
+### Comment categories
+
+**Comment audit**:
+The work of giving every comment in a codebase a category and a destination, so that the rules can be enabled with no comments left.
+_Avoid_: Comment cleanup, comment migration
+
+**Decision comment**:
+A comment that records a choice that is hard to reverse, surprising without context and the result of a real trade-off. Its destination is an ADR.
+_Avoid_: Rationale comment, design note
+
+**Excuse comment**:
+A comment that admits the code is knowingly worse than it should be: a hack, a workaround, temporary code or deferred work. Its destination is an issue.
+_Avoid_: TODO, hack comment, tech-debt comment
+
+**Intent comment**:
+A comment that says what code does or why, which names, types or tests could say instead. A decision that fails one of the three tests of a decision comment is an intent comment.
+_Avoid_: Explanatory comment, clarifying comment
+
+**Tool comment**:
+A comment that a tool reads as an instruction, such as a ReSharper suppression or a language-injection marker. Not a directive: directives are not comments.
+_Avoid_: Directive, pragma comment
+
+**Legal comment**:
+A license or copyright notice.
+_Avoid_: License header, copyright header
+
+**Commented-out code**:
+Code turned into a comment so that it no longer compiles.
+_Avoid_: Dead code
+
+**Noise comment**:
+A comment that repeats what the code already says.
+_Avoid_: Redundant comment, obvious comment
+
 ### Scope
 
 **Generated code**:
