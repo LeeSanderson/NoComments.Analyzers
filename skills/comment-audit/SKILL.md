@@ -11,15 +11,15 @@ A **comment audit** gives every comment in the codebase a category and a **desti
 
 Work through the phases in order. Each phase ends on its completion criterion. A stopped audit resumes from the ledger, so it is safe to end a session between phases or between projects.
 
-The **ledger** is the audit's state: `comment-audit.md` at the repository root holds one row per comment, and `comment-audit.json` holds the counts. Its format is in [LEDGER.md](LEDGER.md). Update both after every batch of work.
+The **ledger** is the audit's state: `comment-audit.md` at the repository root holds one row per comment, and `comment-audit.json` holds the counts. Its format is in [LEDGER.md](LEDGER.md). Update both after every batch of work, and include them in the batch's commit. When a batch is committed once per project, each commit carries its own project's rows and the counts at that point.
 
 ## Start
 
-1. **Check the starting state.** The git working tree is clean, the solution builds, and the tests pass. Find the build and test commands in the repository (README, CI workflow, solution file). If any check fails, report it to the user and stop: the audit refactors code, so it needs a green baseline to compare against.
-2. **Look for Matt Pocock's skills.** They are present when `docs/agents/issue-tracker.md` exists, or when `domain-modeling` is in your skill list.
-   - Present: publish issues as `docs/agents/issue-tracker.md` says, take label names from `docs/agents/triage-labels.md`, and write ADRs with the `domain-modeling` skill's ADR format, in the location `docs/agents/domain.md` gives.
-   - Absent: use [FALLBACKS.md](FALLBACKS.md) for ADRs and issues. Tell the user once, in one line, that `npx skills add mattpocock/skills` and then `/setup-matt-pocock-skills` connect the audit to their issue tracker and ADR conventions. Continue with the fallbacks.
-3. **Seed or resume.** If `comment-audit.md` exists, this is a resume: rescan (phase 1, steps 2 to 4) and continue at the first phase that has work left. Otherwise start at phase 1.
+1. **Check the starting state.** The git working tree is clean, the solution builds, and the tests pass. Find the build and test commands in the repository (README, CI workflow, solution file). With none documented, use `dotnet build <solution>` and `dotnet test`; when `global.json` sets the test runner to `Microsoft.Testing.Platform`, that is `dotnet test --solution <solution>`. If any check fails, report it to the user and stop: the audit refactors code, so it needs a green baseline to compare against.
+2. **Look for Matt Pocock's skills.** The codebase is set up for them when `docs/agents/issue-tracker.md` exists. A skill being in your own skill list is not enough: the codebase's `docs/agents/` files are what connect them to its tracker and ADRs.
+   - Set up: publish issues as `docs/agents/issue-tracker.md` says, take label names from `docs/agents/triage-labels.md`, and write ADRs in the location `docs/agents/domain.md` gives, with the `domain-modeling` skill's ADR format when that skill is available.
+   - Not set up: use [FALLBACKS.md](FALLBACKS.md) for ADRs and issues. Tell the user once, in one line, that `npx skills add mattpocock/skills` and then `/setup-matt-pocock-skills` connect the audit to their issue tracker and ADR conventions. Continue with the fallbacks.
+3. **Seed or resume.** If `comment-audit.md` exists, this is a resume: rescan (phase 1, steps 2 to 4) and continue at the first phase that has work left. If phase 7 already removed the `comment-audit` property group, put it back for the rescan. Otherwise start at phase 1.
 
 ## Phase 1: Set up and seed the ledger
 
@@ -37,11 +37,11 @@ The **ledger** is the audit's state: `comment-audit.md` at the repository root h
    ```
 
    `{package version}` is the **Package version** at the top of this skill.
-   With central package management (`ManagePackageVersionsCentrally` is `true` in `Directory.Packages.props`), put the version in a `PackageVersion` item there and leave it off the `PackageReference`. If the codebase already references NoComments.Analyzers at another version, tell the user that this skill was written for the version above and ask which to use. The `comment-audit` property group keeps the rules from failing the build during the audit and writes a SARIF log per project; phase 8 removes it.
-2. **Scan.** Run the solution build with `--no-incremental`, so every project compiles and writes its log. Read every `obj/comment-audit-*.sarif`. Keep the results whose `ruleId` starts with `NOC`. Each result's `physicalLocation` gives the file and the span of one comment. Multi-targeted projects report a comment once per target framework: keep one. For more than a few hundred results, write a throwaway script to extract them.
-3. **Join adjacent lines.** Each `//` line is its own diagnostic. Join consecutive `//` lines that are alone on their lines, in the same file, with nothing between them, into one ledger entry: they are one thought. A comment after code on the same line is always its own entry.
-4. **Merge into the ledger.** Match each entry to the ledger by its key (see [LEDGER.md](LEDGER.md)). A new entry gets a category and a confidence from [CATEGORIES.md](CATEGORIES.md): read the code around it, not only the comment. A ledger row with no matching result, and not `done` or `suppressed`, becomes `gone`.
-5. **Commit** the `Directory.Build.props` change and the ledger: "Start the comment audit".
+   With central package management (`ManagePackageVersionsCentrally` is `true` in `Directory.Packages.props`), put the version in a `PackageVersion` item there and leave it off the `PackageReference`. If the codebase already references NoComments.Analyzers at another version, tell the user that this skill was written for the version above and ask which to use. The `comment-audit` property group keeps the rules from failing the build during the audit and writes a SARIF log per project; phase 7 removes it.
+2. **Scan.** Run the solution build with `--no-incremental`, so every project compiles and writes its log. Read every `obj/comment-audit-*.sarif` (a single-target project writes `comment-audit-.sarif`; a multi-targeted one writes one per target framework). Keep the results whose `ruleId` starts with `NOC`. Each result's `physicalLocation` gives the file and the span of one comment. A comment reported by several target frameworks is one entry. For more than a few hundred results, write a throwaway script to extract them.
+3. **Join adjacent lines.** Each `//` line is its own diagnostic. Join consecutive `//` lines that are alone on their lines, in the same file, with nothing between them, into one ledger entry: they are one thought. A tool comment (`// language=…`, `// ReSharper …`) is always its own entry, and so is a comment after code on the same line. If the lines of a joined entry turn out to need different categories, split it at the change.
+4. **Merge into the ledger.** Match each entry to the ledger by its key (see [LEDGER.md](LEDGER.md)). A new entry gets a category and a confidence from [CATEGORIES.md](CATEGORIES.md): read the code around it, not only the comment. A NOC0003 row gets the category `Documentation` until phase 2 settles its project's policy. A ledger row with no matching result, and not `done` or `suppressed`, becomes `gone`.
+5. **Commit** the package setup and the ledger: "Start the comment audit".
 
 **Done when** every NOC result in the logs matches exactly one ledger row, and every row has a category and a confidence.
 
@@ -53,11 +53,11 @@ Ask the user these in one message, with your recommendation for each:
   - (a) Delete them. The `LICENSE` file covers the repository. Recommend this unless a license requires a notice in each file, or the file contains third-party code under its own license.
   - (b) Keep them. Wrap each C# header in `#pragma warning disable NOC0001` (or `NOC0002`) and the matching `#pragma warning restore`. NOC0004 has no per-file suppression, so a legal comment in a Razor file must still be deleted, or NOC0004 turned off for the whole project with `<NoWarn>`. Ask which, if there are any.
 - **Documentation comments**: one decision per project where `GenerateDocumentationFile` is `true`.
-  - (a) Audit them like any other comment.
-  - (b) Keep them. Add an `.editorconfig` section scoped to the project folder, for example `[src/MyLib/**.cs]` with `dotnet_diagnostic.NOC0003.severity = none`, and mark the project's NOC0003 rows `suppressed`. Recommend this for packable projects with a public API, whose documentation reaches users through IntelliSense.
+  - (a) Audit them like any other comment: give each of the project's `Documentation` rows a category from [CATEGORIES.md](CATEGORIES.md).
+  - (b) Keep them. Add an `.editorconfig` section scoped to the project folder, for example `[src/MyLib/**.cs]` with `dotnet_diagnostic.NOC0003.severity = none`, and mark the project's `Documentation` rows `suppressed`. Recommend this for packable projects with a public API, whose documentation reaches users through IntelliSense.
 - **Unsure comments**: every `unsure` row, batched by the pair of categories you are choosing between, with the location and text of each.
 
-Record the answers in the ledger's **Policies** section and recategorise the unsure rows. Apply the legal and documentation policies now, deleting or suppressing as decided, and commit once per project.
+Record the answers in the ledger's **Policies** section and recategorise the unsure rows, with confidence `user`. Apply the legal and documentation policies now, deleting or suppressing as decided. Commit once per project; the `.editorconfig` change goes in its project's commit.
 
 **Done when** both policies are recorded and applied, and no row is `unsure`.
 
@@ -87,12 +87,12 @@ Replace each tool comment with an equivalent in the same file:
 
 | Tool comment | In-file equivalent |
 |---|---|
-| `// ReSharper disable once <Id>` | `[SuppressMessage("ReSharper", "<Id>")]` on the member |
+| `// ReSharper disable once <Id>` | `[SuppressMessage("ReSharper", "<Id>")]` on the smallest member that contains the line |
 | `// ReSharper disable <Id>` for a file | `[SuppressMessage("ReSharper", "<Id>")]` on the type |
-| `// language=<lang>` or `// lang=<lang>` | `[StringSyntax("<lang>")]` on the field, property or parameter; move a local constant to a field first |
+| `// language=<lang>` or `// lang=<lang>` | `[StringSyntax(...)]` on the field, property or parameter. Use the `StringSyntaxAttribute` constant when one exists (`StringSyntaxAttribute.Regex`, `.Json`, `.Xml`). Move a local constant to a field first, named by the codebase's field conventions |
 | `// ReSharper restore <Id>` | Delete it with its `disable` partner |
 
-Keep the change inside the file: the audit never adds suppressions to `.editorconfig` or project files for a tool comment. When no in-file equivalent exists, ask the user, in one batch, whether to drop the tool behaviour or wrap the comment in `#pragma warning disable` and `restore` for its NOC rule. Build and test, then commit once per project.
+An attribute can cover more code than the comment did: `disable once` covered one line, and the attribute covers the whole member. Mention each widened suppression in the phase's commit message. Keep the change inside the file: the audit never adds suppressions to `.editorconfig` or project files for a tool comment. When no in-file equivalent exists, ask the user, in one batch, whether to drop the tool behaviour or wrap the comment in `#pragma warning disable` and `restore` for its NOC rule. Build and test, then commit once per project.
 
 **Done when** no Tool row is `pending`.
 
@@ -110,23 +110,26 @@ Build and run the tests after each file's refactors. If they fail, undo that fil
 
 ## Phase 7: Noise comments and commented-out code
 
-Delete them. Git history keeps commented-out code. When every remaining `pending` row is Noise or Commented-out code, the code fix removes them all in one pass:
+Delete them. Git history keeps commented-out code.
 
-```shell
-dotnet format analyzers <solution> --diagnostics NOC0001 NOC0002 NOC0003 --include-generated
-```
+1. Rescan (phase 1, steps 2 to 4). Any new row goes back through the earlier phases first.
+2. When every remaining `pending` row is Noise or Commented-out code, remove the `comment-audit` property group from `Directory.Build.props` and keep the `PackageReference`. `dotnet format` skips rules listed in `WarningsNotAsErrors`, so the code fix only works once the group is gone.
+3. Run the code fix, which removes every remaining C# comment in one pass:
 
-Razor comments (NOC0004) have no code fix: delete them by hand. Build and test, then commit once per project.
+   ```shell
+   dotnet format analyzers <solution> --diagnostics NOC0001 NOC0002 NOC0003 --include-generated
+   ```
+
+   Delete Razor comments (NOC0004) by hand: they have no code fix. Delete by hand any C# comment the fix left behind.
+4. Build and test, then commit once per project. Leave the `Directory.Build.props` change for phase 8's commit.
 
 **Done when** no row is `pending`.
 
 ## Phase 8: Turn the analyzer on
 
-1. Rescan (phase 1, steps 2 to 4). Any new row goes back through the phases.
-2. Remove the `comment-audit` property group from `Directory.Build.props`, and keep the `PackageReference`. The rules now report at their default severity, Warning.
-3. Build with `--no-incremental` and confirm there are no NOC diagnostics. Run the tests.
-4. Delete `comment-audit.md` and `comment-audit.json`, and commit: "Enable NoComments.Analyzers".
-5. Report to the user: the ADRs written, the issues filed, and the counts per category from the final summary. Mention that `TreatWarningsAsErrors`, or a severity of `error` in `.editorconfig`, makes new comments fail the build.
+1. Build with `--no-incremental` and confirm there are no NOC diagnostics. The rules now report at their default severity, Warning. Run the tests.
+2. Delete `comment-audit.md` and `comment-audit.json`, and commit them with the `Directory.Build.props` change: "Enable NoComments.Analyzers".
+3. Report to the user: the ADRs written, the issues filed, and the counts per category from the final summary. If the codebase does not already set `TreatWarningsAsErrors`, mention that it, or a severity of `error` in `.editorconfig`, makes new comments fail the build.
 
 **Done when** the build reports no NOC diagnostics with the audit property group gone, and the ledger files are deleted.
 

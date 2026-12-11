@@ -32,4 +32,4 @@ Status: needs-triage
 - `src/Shop.Core/OrderRepository.cs:25 @ 4d0556d`: "TODO: add logging"
 ```
 
-The issue's reference in the ledger is its file path.
+The issue's reference in the ledger is its file path. Commit the issue files with the batch that deletes their comments: they are the only record of what the comments said.

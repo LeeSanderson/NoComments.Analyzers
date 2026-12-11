@@ -32,9 +32,9 @@ One section per project, named by its folder. One row per ledger entry (adjacent
 | Location | Path from the repository root, and the line or line range at the last scan. |
 | Rule | The NOC rule ID. |
 | Text | The comment without its delimiters, cut to about 60 characters. |
-| Category | Commented-out code, Tool, Legal, Excuse, Decision, Intent or Noise. |
-| Confidence | `high` or `low`. |
-| Destination | Where the knowledge went: `ADR-NNNN`, an issue reference, `refactor`, `deleted`, `pragma` or `editorconfig`. Empty until done. |
+| Category | Commented-out code, Tool, Legal, Excuse, Decision, Intent or Noise. `Documentation` for a NOC0003 row until phase 2 settles its project's policy, and for good if the policy keeps the comments. |
+| Confidence | `high` or `low` as you categorised it, or `user` when the user settled it. |
+| Destination | Where the knowledge went: `ADR-NNNN`, an issue reference, `refactor`, `attribute`, `deleted`, `pragma` or `editorconfig`. Empty until done. |
 | Status | See below. |
 
 ### Status
@@ -66,7 +66,8 @@ Rows are matched across scans by **key**: the file path, the comment text with w
     "excuse": { "pending": 0, "unsure": 0, "done": 4, "suppressed": 0, "gone": 0 },
     "decision": { "pending": 0, "unsure": 0, "done": 3, "suppressed": 0, "gone": 0 },
     "intent": { "pending": 6, "unsure": 1, "done": 0, "suppressed": 0, "gone": 0 },
-    "noise": { "pending": 2, "unsure": 0, "done": 0, "suppressed": 0, "gone": 0 }
+    "noise": { "pending": 2, "unsure": 0, "done": 0, "suppressed": 0, "gone": 0 },
+    "documentation": { "pending": 0, "unsure": 0, "done": 0, "suppressed": 9, "gone": 0 }
   },
   "adrs": 2,
   "issues": 3
