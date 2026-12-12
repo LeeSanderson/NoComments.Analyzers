@@ -134,6 +134,10 @@ If you also use SonarAnalyzer.CSharp (for example through OpinionatedDotNetCodin
 
 Removing the comment clears both. You can also turn off the Sonar rules in `.editorconfig` and let NoComments report every comment.
 
+## Releasing
+
+Maintainers release the package and the `comment-audit` skill together. The steps are in [RELEASING.md](https://github.com/LeeSanderson/NoComments.Analyzers/blob/main/RELEASING.md).
+
 ## License
 
 [MIT](https://github.com/LeeSanderson/NoComments.Analyzers/blob/main/LICENSE)
