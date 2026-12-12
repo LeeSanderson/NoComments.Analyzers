@@ -9,8 +9,10 @@
 
     The git tag is the only source of the package version. The script bumps the highest
     existing vMAJOR.MINOR.PATCH tag (v0.0.0 when there is none), requires a matching
-    '## [vX.Y.Z]' heading in CHANGELOG.md, runs the full test suite, then tags and pushes.
-    Nothing is tagged if the heading is missing or a test fails.
+    '## [vX.Y.Z]' heading in CHANGELOG.md and a matching '**Package version:** X.Y.Z' pin in
+    skills/comment-audit/SKILL.md, runs the full test suite, then tags and pushes. Nothing is
+    tagged if the heading or the pin is missing or a test fails. The full checklist, including
+    running the skill on its sample, is in RELEASING.md.
 
     Prereleases (for example v0.1.0-beta.1) are not made by this script: tag them by hand.
 

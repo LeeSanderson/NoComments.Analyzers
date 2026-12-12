@@ -10,8 +10,26 @@ A small codebase with at least one comment of every category, for checking the [
    git init && git add . && git commit -m "Sample codebase"
    ```
 
-2. Install the skill from your working copy of this repository, so you test the unreleased version: for Claude Code, copy `skills/comment-audit/` into the sample copy's `.claude/skills/`. Start an agent in the copy and ask it to run a comment audit.
-3. Answer the agent's questions with the expected answers below, then compare its results with the table.
+2. Install the skill from your working copy of this repository, so you test the unreleased version: for Claude Code, copy `skills/comment-audit/` into the sample copy's `.claude/skills/`.
+3. If the skill pins a package version that is not on nuget.org yet (see [RELEASING.md](../../RELEASING.md)), pack it locally, then add this `nuget.config` to the sample copy, with your pack folder as the `local` source, and commit it, so the audit starts from a clean tree:
+
+   ```xml
+   <?xml version="1.0" encoding="utf-8"?>
+   <configuration>
+     <packageSources>
+       <clear />
+       <add key="nuget.org" value="https://api.nuget.org/v3/index.json" />
+       <add key="local" value="<pack folder>" />
+     </packageSources>
+     <packageSourceMapping>
+       <packageSource key="nuget.org"><package pattern="*" /></packageSource>
+       <packageSource key="local"><package pattern="NoComments.Analyzers" /></packageSource>
+     </packageSourceMapping>
+   </configuration>
+   ```
+
+4. Start an agent in the copy and ask it to run a comment audit.
+5. Answer the agent's questions with the expected answers below, then compare its results with the table.
 
 The audit passes when every comment reaches the expected destination, the tests pass, and the final build reports no NOC diagnostics.
 
