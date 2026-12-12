@@ -41,8 +41,19 @@ public sealed class OrderRepository
             throw new ArgumentException("Expected a two-letter country code.", nameof(country));
         }
 
-        // ReSharper disable once PossibleMultipleEnumeration
         return Orders.Where(o => o.Country == country);
+    }
+
+    /// <summary>
+    /// Saves several orders.
+    /// </summary>
+    /// <param name="orders">The orders to save.</param>
+    /// <returns>The number of orders saved.</returns>
+    public int SaveAll(IEnumerable<Order> orders)
+    {
+        _orders.AddRange(orders);
+        // ReSharper disable once PossibleMultipleEnumeration
+        return orders.Count();
     }
 
     /* Orders are never deleted: finance needs the full history for audits.

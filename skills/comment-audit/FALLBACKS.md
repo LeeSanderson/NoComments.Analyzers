@@ -18,7 +18,7 @@ Add a **Considered options** or **Consequences** section only when the comment i
 
 If the repository has a GitHub remote and `gh` is signed in, create GitHub issues with `gh issue create`, labelled `needs-triage`. Confirm the target repository with `gh repo view --json nameWithOwner` before the first one, so a fork does not file into its upstream.
 
-Otherwise write one markdown file per issue in `.scratch/comment-audit/issues/`, named `NN-short-slug.md` and numbered from `01`:
+Otherwise write one markdown file per issue in `.scratch/comment-audit/issues/`, named `NN-short-slug.md` and numbered from `01`. The files are the only record of what the comments said, so check the folder is not ignored (`git check-ignore .scratch/comment-audit/issues/01.md`); if it is, use `docs/issues/` instead.
 
 ```md
 # {Title}

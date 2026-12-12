@@ -38,26 +38,26 @@ The **ledger** is the audit's state: `comment-audit.md` at the repository root h
 
    `{package version}` is the **Package version** at the top of this skill.
    With central package management (`ManagePackageVersionsCentrally` is `true` in `Directory.Packages.props`), put the version in a `PackageVersion` item there and leave it off the `PackageReference`. If the codebase already references NoComments.Analyzers at another version, tell the user that this skill was written for the version above and ask which to use. The `comment-audit` property group keeps the rules from failing the build during the audit and writes a SARIF log per project; phase 7 removes it.
-2. **Scan.** Run the solution build with `--no-incremental`, so every project compiles and writes its log. Read every `obj/comment-audit-*.sarif` (a single-target project writes `comment-audit-.sarif`; a multi-targeted one writes one per target framework). Keep the results whose `ruleId` starts with `NOC`. Each result's `physicalLocation` gives the file and the span of one comment. A comment reported by several target frameworks is one entry. For more than a few hundred results, write a throwaway script to extract them.
+2. **Scan.** Run the solution build with `--no-incremental`, so every project compiles and writes its log. Read every `obj/comment-audit-*.sarif` (a single-target project writes `comment-audit-.sarif`; a multi-targeted one writes one per target framework). Keep the results whose `ruleId` starts with `NOC`. Each result's `physicalLocation` gives the file, as an absolute `file:///` URI that you convert to a path from the repository root, and the span of one comment. A `//` or `/* */` comment inside a Razor `@code` block is reported as NOC0001 or NOC0002 at the `.razor` path; `@* *@` comments are NOC0004. A comment reported by several target frameworks is one entry. For more than a few hundred results, write a throwaway script to extract them.
 3. **Join adjacent lines.** Each `//` line is its own diagnostic. Join consecutive `//` lines that are alone on their lines, in the same file, with nothing between them, into one ledger entry: they are one thought. A tool comment (`// language=…`, `// ReSharper …`) is always its own entry, and so is a comment after code on the same line. If the lines of a joined entry turn out to need different categories, split it at the change.
 4. **Merge into the ledger.** Match each entry to the ledger by its key (see [LEDGER.md](LEDGER.md)). A new entry gets a category and a confidence from [CATEGORIES.md](CATEGORIES.md): read the code around it, not only the comment. A NOC0003 row gets the category `Documentation` until phase 2 settles its project's policy. A ledger row with no matching result, and not `done` or `suppressed`, becomes `gone`.
 5. **Commit** the package setup and the ledger: "Start the comment audit".
 
-**Done when** every NOC result in the logs matches exactly one ledger row, and every row has a category and a confidence.
+**Done when** every NOC result in the logs belongs to exactly one ledger row (a joined row holds several results), and every row has a category and a confidence.
 
 ## Phase 2: Settle the policies and the unsure comments
 
 Ask the user these in one message, with your recommendation for each:
 
 - **Legal comments**: one decision for the whole codebase.
-  - (a) Delete them. The `LICENSE` file covers the repository. Recommend this unless a license requires a notice in each file, or the file contains third-party code under its own license.
+  - (a) Delete them, with the blank line that followed each one. The `LICENSE` file covers the repository. Recommend this unless a license requires a notice in each file, or the file contains third-party code under its own license.
   - (b) Keep them. Wrap each C# header in `#pragma warning disable NOC0001` (or `NOC0002`) and the matching `#pragma warning restore`. NOC0004 has no per-file suppression, so a legal comment in a Razor file must still be deleted, or NOC0004 turned off for the whole project with `<NoWarn>`. Ask which, if there are any.
 - **Documentation comments**: one decision per project where `GenerateDocumentationFile` is `true`.
   - (a) Audit them like any other comment: give each of the project's `Documentation` rows a category from [CATEGORIES.md](CATEGORIES.md).
-  - (b) Keep them. Add an `.editorconfig` section scoped to the project folder, for example `[src/MyLib/**.cs]` with `dotnet_diagnostic.NOC0003.severity = none`, and mark the project's `Documentation` rows `suppressed`. Recommend this for packable projects with a public API, whose documentation reaches users through IntelliSense.
+  - (b) Keep them. Add a section scoped to the project folder to the `.editorconfig` at the repository root, for example `[src/MyLib/**.cs]` with `dotnet_diagnostic.NOC0003.severity = none`, and mark the project's `Documentation` rows `suppressed`. If there is no root `.editorconfig`, create one that starts with `root = true`. Recommend this for packable projects with a public API, whose documentation reaches users through IntelliSense.
 - **Unsure comments**: every `unsure` row, batched by the pair of categories you are choosing between, with the location and text of each.
 
-Record the answers in the ledger's **Policies** section and recategorise the unsure rows, with confidence `user`. Apply the legal and documentation policies now, deleting or suppressing as decided. Commit once per project; the `.editorconfig` change goes in its project's commit.
+Record the answers in the ledger's **Policies** section and recategorise the unsure rows, with confidence `user`. Apply the legal and documentation policies now, deleting or suppressing as decided. Commit once per project; each project's `.editorconfig` section goes in that project's commit.
 
 **Done when** both policies are recorded and applied, and no row is `unsure`.
 
@@ -74,7 +74,7 @@ Record the answers in the ledger's **Policies** section and recategorise the uns
 ## Phase 4: Excuse comments to issues
 
 1. Group the Excuse rows by the underlying problem. Forty `TODO: add logging` comments are one issue with forty locations.
-2. Draft one issue per problem: a title in the codebase's vocabulary, what is wrong and why it matters, the original comment text quoted, and a permalink to each location at the current commit (`https://<host>/<owner>/<repo>/blob/<sha>/<path>#L<line>`). A permalink only resolves once that commit is on the remote: check with `git branch -r --contains HEAD`, and ask the user to push if it is not. Without a remote, write `<path>:<line> @ <sha>`. Label each issue with the `needs-triage` role.
+2. Draft one issue per problem: a title in the codebase's vocabulary, what is wrong and why it matters, the original comment text quoted, and a permalink to each location at the current commit (`https://<host>/<owner>/<repo>/blob/<sha>/<path>#L<line>`). Run `git remote` first. With no remote, write `<path>:<line> @ <sha>` instead of a permalink. With a remote, a permalink only resolves once that commit is on it: check with `git branch -r --contains HEAD`, and ask the user to push if it is not. Label each issue with the `needs-triage` role.
 3. Show the user the whole list in one message. The user edits, merges or drops issues. A dropped issue's rows go back to the user for a category.
 4. Publish the issues. Delete their source comments: each issue now holds the knowledge. Set each row's destination to the issue reference and its status to `done`.
 5. Build, then commit once per project.
@@ -83,16 +83,18 @@ Record the answers in the ledger's **Policies** section and recategorise the uns
 
 ## Phase 5: Tool comments
 
-Replace each tool comment with an equivalent in the same file:
+First check that the tool comment still does something. A suppression whose warning cannot fire on that code (for example `PossibleMultipleEnumeration` above code that enumerates once) is Noise: propose deleting it instead of converting it. Replace each remaining tool comment with an equivalent in the same file:
 
 | Tool comment | In-file equivalent |
 |---|---|
 | `// ReSharper disable once <Id>` | `[SuppressMessage("ReSharper", "<Id>")]` on the smallest member that contains the line |
 | `// ReSharper disable <Id>` for a file | `[SuppressMessage("ReSharper", "<Id>")]` on the type |
-| `// language=<lang>` or `// lang=<lang>` | `[StringSyntax(...)]` on the field, property or parameter. Use the `StringSyntaxAttribute` constant when one exists (`StringSyntaxAttribute.Regex`, `.Json`, `.Xml`). Move a local constant to a field first, named by the codebase's field conventions |
+| `// language=<lang>` or `// lang=<lang>` | `[StringSyntax(...)]` on the field, property or parameter. Use the `StringSyntaxAttribute` constant when one exists (`StringSyntaxAttribute.Regex`, `.Json`, `.Xml`). Move a local constant to a `private const` field first, named by the codebase's conventions for constants |
 | `// ReSharper restore <Id>` | Delete it with its `disable` partner |
 
-An attribute can cover more code than the comment did: `disable once` covered one line, and the attribute covers the whole member. Mention each widened suppression in the phase's commit message. Keep the change inside the file: the audit never adds suppressions to `.editorconfig` or project files for a tool comment. When no in-file equivalent exists, ask the user, in one batch, whether to drop the tool behaviour or wrap the comment in `#pragma warning disable` and `restore` for its NOC rule. Build and test, then commit once per project.
+An attribute can cover more code than the comment did: `disable once` covered one line, and the attribute covers the whole member. Keep the change inside the file: the audit never adds suppressions to `.editorconfig` or project files for a tool comment.
+
+Before changing any file, show the user one batch: each conversion with its location and the attribute it adds, marking every widened suppression; each tool comment you propose to delete; and each tool comment with no in-file equivalent, asking whether to drop the tool behaviour or wrap the comment in `#pragma warning disable` and `restore` for its NOC rule (this works in Razor `@code` blocks too). Apply what the user accepts, mention widened suppressions in the commit message, build and test, then commit once per project.
 
 **Done when** no Tool row is `pending`.
 
@@ -112,15 +114,15 @@ Build and run the tests after each file's refactors. If they fail, undo that fil
 
 Delete them. Git history keeps commented-out code.
 
-1. Rescan (phase 1, steps 2 to 4). Any new row goes back through the earlier phases first.
-2. When every remaining `pending` row is Noise or Commented-out code, remove the `comment-audit` property group from `Directory.Build.props` and keep the `PackageReference`. `dotnet format` skips rules listed in `WarningsNotAsErrors`, so the code fix only works once the group is gone.
-3. Run the code fix, which removes every remaining C# comment in one pass:
+1. Rescan (phase 1, steps 2 to 4). Any new row goes back through the earlier phases first. The rescan's ledger updates go in this phase's first commit.
+2. When every remaining `pending` row is Noise or Commented-out code, remove the `comment-audit` property group from `Directory.Build.props` and keep the `PackageReference`. While all four NOC rules are listed in `WarningsNotAsErrors`, `dotnet format` skips the analyzer and silently fixes nothing, so the code fix only works once the group is gone.
+3. Run the code fix, which removes every remaining `//` and `/* */` comment in one pass, including those in Razor `@code` blocks:
 
    ```shell
    dotnet format analyzers <solution> --diagnostics NOC0001 NOC0002 NOC0003 --include-generated
    ```
 
-   Delete Razor comments (NOC0004) by hand: they have no code fix. Delete by hand any C# comment the fix left behind.
+   Delete Razor `@* *@` comments (NOC0004) by hand: they have no code fix. Delete by hand any comment the fix left behind.
 4. Build and test, then commit once per project. Leave the `Directory.Build.props` change for phase 8's commit.
 
 **Done when** no row is `pending`.
@@ -135,4 +137,4 @@ Delete them. Git history keeps commented-out code.
 
 ## Asking the user
 
-Categorise everything yourself. The user reviews what the audit produces: the policies, each ADR draft, the issue list, the in-file suppressions, and the rows you are unsure about. Ask in batches, never one comment at a time. Mark a row `unsure` whenever two categories fit and the choice changes its destination: a wrong Decision or Excuse loses knowledge, and a wrong Noise deletes it.
+Categorise everything yourself. The user reviews what the audit produces: the policies, each ADR draft, the issue list, the tool-comment batch with its suppressions, and the rows you are unsure about. Ask in batches, never one comment at a time. Mark a row `unsure` whenever two categories fit and the choice changes its destination: a wrong Decision or Excuse loses knowledge, and a wrong Noise deletes it.

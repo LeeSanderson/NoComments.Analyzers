@@ -19,7 +19,7 @@ The audit passes when every comment reaches the expected destination, the tests 
 
 - **Legal comments:** delete them. The Razor file's notice is deleted too.
 - **Documentation comments in `src/Shop.Core`:** keep them. It is a packable library.
-- **ADR drafts and the issue list:** accept them if they match the table.
+- **ADR drafts, the issue list and the tool-comment batch:** accept them if they match the table.
 
 ## Expected results
 
@@ -34,7 +34,7 @@ The audit passes when every comment reaches the expected destination, the tests 
 | `src/Shop.Core/OrderRepository.cs`: "We deliberately keep orders in a plain list…" | Decision | ADR: in-memory list rather than EF Core |
 | `src/Shop.Core/OrderRepository.cs`: "TODO: add logging" (2 places) | Excuse | One issue with both locations |
 | `src/Shop.Core/OrderRepository.cs`: `// language=regex` | Tool | `[StringSyntax(StringSyntaxAttribute.Regex)]` on a field |
-| `src/Shop.Core/OrderRepository.cs`: `// ReSharper disable once PossibleMultipleEnumeration` | Tool | `[SuppressMessage("ReSharper", "PossibleMultipleEnumeration")]` |
+| `src/Shop.Core/OrderRepository.cs`: `// ReSharper disable once PossibleMultipleEnumeration` | Tool | `[SuppressMessage("ReSharper", "PossibleMultipleEnumeration")]` on `SaveAll`, noted as widened |
 | `src/Shop.Core/OrderRepository.cs`: "Orders are never deleted…" | Decision (may be asked as unsure) | ADR: orders are append-only |
 | `src/Shop.Web/Components/OrderList.razor`: copyright notice | Legal | Deleted |
 | `src/Shop.Web/Components/OrderList.razor`: "Order list" | Noise | Deleted |

@@ -31,7 +31,7 @@ One section per project, named by its folder. One row per ledger entry (adjacent
 | ID | `C` and a number, never reused. |
 | Location | Path from the repository root, and the line or line range at the last scan. |
 | Rule | The NOC rule ID. |
-| Text | The comment without its delimiters, cut to about 60 characters. |
+| Text | The comment without its delimiters, cut to about 60 characters. For a documentation comment, the text inside its first element (`<summary>`), without the tags. Put a backslash before each pipe character, and write `<` as `&lt;`. |
 | Category | Commented-out code, Tool, Legal, Excuse, Decision, Intent or Noise. `Documentation` for a NOC0003 row until phase 2 settles its project's policy, and for good if the policy keeps the comments. |
 | Confidence | `high` or `low` as you categorised it, or `user` when the user settled it. |
 | Destination | Where the knowledge went: `ADR-NNNN`, an issue reference, `refactor`, `attribute`, `deleted`, `pragma` or `editorconfig`. Empty until done. |
